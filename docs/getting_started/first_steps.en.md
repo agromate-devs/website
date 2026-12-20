@@ -69,7 +69,7 @@ services:
     command: ['--config', '/etc/telegraf/telegraf.conf']
 
   agromate-server:
-    image: andreockx/agromate-server
+    image: andreockx/agromate-server:0.3
     container_name: agromate
     restart: unless-stopped
     env_file:
@@ -178,17 +178,21 @@ alias dynsec='docker exec mosquitto mosquitto_ctrl -u admin -P "theadminpassword
 The default roles (`super-admin`, `dynsec-admin`, `sys-observe`, ...) already exist, you only need to create the
 Agromate ones.
 
-**Agrosmart role**, used by the Agrosmart devices: they can publish their metrics and exchange messages on the
-`agrosmart/` topics, but they can't receive the metrics published by other devices.
+**Agrosmart role**, used by the Agrosmart devices: they can publish their metrics and their information, and receive
+only their own settings. Mosquitto replaces `%u` with the MQTT username of the device (`agrosmart_<MAC>`), so a single
+role is enough for all the devices and none of them can read or control the others.
 
 ```bash
 dynsec createRole agrosmart
-dynsec addRoleACL agrosmart publishClientSend "agrosmart/#" allow 10
-dynsec addRoleACL agrosmart publishClientReceive "agrosmart/#" allow 10
-dynsec addRoleACL agrosmart publishClientReceive agrosmart/metrics deny 5
-dynsec addRoleACL agrosmart subscribePattern "agrosmart/#" allow 10
-dynsec addRoleACL agrosmart subscribePattern agrosmart/metrics deny 5
+dynsec addRoleACL agrosmart publishClientSend agrosmart/metrics allow
+dynsec addRoleACL agrosmart publishClientSend "agrosmart/%u/info" allow
+dynsec addRoleACL agrosmart publishClientReceive "agrosmart/%u/settings" allow
+dynsec addRoleACL agrosmart subscribePattern "agrosmart/%u/settings" allow
 ```
+
+> [!IMPORTANT]
+> The `%u` pattern needs Mosquitto 2.1 or later. If you already have Agromate running, follow
+> the **Upgrading to server 0.3** section below instead.
 
 **Camera role**, used by the clients that view or stream the Agrosmart webcam through WebRTC signaling:
 
@@ -316,6 +320,43 @@ Going to your-ip:3000 should give you an unauthorized response.
 > The `./server/public` volume replaces the `public` folder of the image, so the plant images are not there on the
 > first start. Copy the `public/plants/` folder of the server repository into `./server/public/plants/`, otherwise the
 > catalog shows the plants without images.
+
+#### Upgrading to server 0.3
+
+Skip this section on a new installation. Server 0.3 changed the topics of the Agrosmart from `agrosmart/<MAC>/...` to
+`agrosmart/agrosmart_<MAC>/...`, to restrict every device to its own topics. Firmware 0.3.0 works with both the old and
+the new server, the previous ones only with the old server, so upgrade in this order:
+
+1. **Update the firmware of every Agrosmart** to 0.3.0 while the old server is still running. Devices with automatic
+   updates do it by themselves; for the others send **update** and then **reboot** from the app. An Agrosmart left on
+   the old firmware can't receive commands from the new server and must be flashed via USB.
+2. **Update the server**:
+   - Bump the version of server to 0.3 then execute the following commands:
+
+   ```bash
+   docker compose pull agromate-server
+   docker compose up -d agromate-server
+   ```
+
+3. **Move the saved plant configurations** to the new topics:
+
+   ```bash
+   docker exec agromate npm run migrate-topics
+   ```
+
+4. **Replace the ACLs** of the `agrosmart` role, using the `dynsec` alias defined above:
+
+   ```bash
+   dynsec addRoleACL agrosmart publishClientSend agrosmart/metrics allow
+   dynsec addRoleACL agrosmart publishClientSend "agrosmart/%u/info" allow
+   dynsec addRoleACL agrosmart publishClientReceive "agrosmart/%u/settings" allow
+   dynsec addRoleACL agrosmart subscribePattern "agrosmart/%u/settings" allow
+   dynsec removeRoleACL agrosmart publishClientSend "agrosmart/#"
+   dynsec removeRoleACL agrosmart publishClientReceive "agrosmart/#"
+   dynsec removeRoleACL agrosmart publishClientReceive agrosmart/metrics
+   dynsec removeRoleACL agrosmart subscribePattern "agrosmart/#"
+   dynsec removeRoleACL agrosmart subscribePattern agrosmart/metrics
+   ```
 
 If all is fine, you are ready to [build your first Agrosmart!](/docs?article=building_agrosmart)
 

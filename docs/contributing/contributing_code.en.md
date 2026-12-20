@@ -38,7 +38,7 @@ pull request.
 - The **app** only talks to the **server** over REST, except for the webcam viewer (WebRTC, with MQTT as signaling
   channel) and the pairing, which sends the Wi‑Fi credentials and the MQTT broker address to the Agrosmart.
 - The **server** pushes the plant configuration and the manual commands to the **Agrosmart** on
-  `agrosmart/<MAC>/settings`, and manages the broker users and ACLs at runtime through Mosquitto's dynamic security
+  `agrosmart/agrosmart_<MAC>/settings`, and manages the broker users and ACLs at runtime through Mosquitto's dynamic security
   plugin.
 - The **Agrosmart** publishes its readings on `agrosmart/metrics`. They are **not** read by the server: Telegraf
   stores them in InfluxDB, and the server queries InfluxDB when the app asks for the charts.
@@ -297,7 +297,7 @@ Most new features touch more than one repository. These are the most common case
 
 1. **App**: add the control to the plant settings widgets and send the new field to the server.
 2. **Server**: validate it in `preparePlantConfiguration` (`src/app/utils.ts`) and add it to the `PlantConfig` type
-   in `src/app.d.ts`. The configuration is saved as JSON and published, retained, on `agrosmart/<MAC>/settings`.
+   in `src/app.d.ts`. The configuration is saved as JSON and published, retained, on `agrosmart/agrosmart_<MAC>/settings`.
 3. **Firmware**: parse it in `plant_manager/config_parser/` and use it in the monitoring tasks. Keep a sensible default
    when the field is missing, so that older servers keep working.
 4. **Docs**: update the [App overview](/docs?article=overview).
