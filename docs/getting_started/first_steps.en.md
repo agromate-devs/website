@@ -194,20 +194,6 @@ dynsec addRoleACL agrosmart subscribePattern "agrosmart/%u/settings" allow
 > The `%u` pattern needs Mosquitto 2.1 or later. If you already have Agromate running, follow
 > the **Upgrading to server 0.3** section below instead.
 
-**Camera role**, used by the clients that view or stream the Agrosmart webcam through WebRTC signaling:
-
-```bash
-dynsec createRole camera
-dynsec addRoleACL camera publishClientSend webrtc/signaling allow
-dynsec addRoleACL camera publishClientSend "webrtc/signaling/#" allow
-dynsec addRoleACL camera publishClientReceive webrtc/signaling allow
-dynsec addRoleACL camera publishClientReceive "webrtc/signaling/#" allow
-dynsec addRoleACL camera subscribePattern webrtc/signaling allow
-dynsec addRoleACL camera subscribePattern "webrtc/signaling/#" allow
-dynsec addRoleACL camera unsubscribePattern webrtc/signaling allow
-dynsec addRoleACL camera unsubscribePattern "webrtc/signaling/#" allow
-```
-
 **Telegraf role and user**: Telegraf only reads the `agrosmart/` topics and can't publish anything.
 
 ```bash
@@ -225,7 +211,7 @@ Put the password chosen for `telegraf_consumer` in the docker-compose file in th
 
 **API server role and user**: the API server can send commands to the devices on the `agrosmart/` topics, but can't
 publish fake metrics. It also has the default `dynsec-admin` role, so it can create the MQTT users for the Agrosmart
-devices and the cameras, which get the `agrosmart` and `camera` roles created above.
+devices, which get the `agrosmart` role created above, and the webcams with their own roles.
 
 ```bash
 dynsec createRole api_server
@@ -347,6 +333,7 @@ the new server, the previous ones only with the old server, so upgrade in this o
 4. **Replace the ACLs** of the `agrosmart` role, using the `dynsec` alias defined above:
 
    ```bash
+   alias dynsec='docker exec mosquitto mosquitto_ctrl -u admin -P "theadminpassword" dynsec'
    dynsec addRoleACL agrosmart publishClientSend agrosmart/metrics allow
    dynsec addRoleACL agrosmart publishClientSend "agrosmart/%u/info" allow
    dynsec addRoleACL agrosmart publishClientReceive "agrosmart/%u/settings" allow
@@ -356,6 +343,12 @@ the new server, the previous ones only with the old server, so upgrade in this o
    dynsec removeRoleACL agrosmart publishClientReceive agrosmart/metrics
    dynsec removeRoleACL agrosmart subscribePattern "agrosmart/#"
    dynsec removeRoleACL agrosmart subscribePattern agrosmart/metrics
+   ```
+
+5. **Delete the `camera` role**, no longer used: every webcam has its own role, created by the server.
+
+   ```bash
+   dynsec deleteRole camera
    ```
 
 If all is fine, you are ready to [build your first Agrosmart!](/docs?article=building_agrosmart)
