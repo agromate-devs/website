@@ -145,7 +145,8 @@ server/
 │   ├── schema.prisma
 │   ├── migrations/
 │   ├── seed/plants.json       # the default plant catalog
-│   └── validatePlants.ts
+│   ├── validatePlants.ts
+│   └── makeAdmin.ts           # gives the admin role to a user
 └── public/                    # static files: plant images, OTA files
 ```
 
@@ -159,6 +160,20 @@ npx prisma generate      # generates the client in ./generated/prisma
 npx prisma migrate dev   # creates the local database
 npm run seed             # loads the plant catalog
 npm run dev              # http://localhost:3000, Swagger UI on /docs
+```
+
+New users get the `user` role, which can't edit the plant catalog or use the admin endpoints. To get an admin account,
+register a user and then give it the `admin` role:
+
+```bash
+npm run make-admin -- <username>
+```
+
+If the server runs with Docker Compose, run the same command inside the container (`agromate` is the
+`container_name` of the server in the Docker Compose file):
+
+```bash
+docker exec agromate npm run make-admin -- <username>
 ```
 
 **Guidelines**

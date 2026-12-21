@@ -284,6 +284,8 @@ RESET_PASSWORD_URL=http://your-ip:3000/reset_password.html
 AGROSMART_CACHE_TTL_MS=900000
 NOTIFICATION_COOLDOWN_MINUTES=360
 ALERT_DRY_RUN=false
+# See the Inactive Agrosmart cleanup guide
+INACTIVE_CLEANUP_DRY_RUN=true
 ```
 
 > [!CAUTION]
@@ -320,3 +322,7 @@ If all is fine, you are ready to [build your first Agrosmart!](/docs?article=bui
 > [!TIP]
 > To receive a notification on your phone when the water tank is running low or the temperature is out of range,
 > configure Firebase as described in [Push notifications](/docs?article=push_notifications).
+
+> [!TIP]
+> To remove automatically the Agrosmarts that stopped sending data, schedule the
+> [inactive Agrosmart cleanup](/docs?article=inactive_cleanup).
