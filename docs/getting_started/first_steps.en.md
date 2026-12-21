@@ -209,26 +209,27 @@ dynsec addClientRole telegraf_consumer telegraf_consumer
 
 Put the password chosen for `telegraf_consumer` in the docker-compose file in the `MQTT_PASSWORD` environment variable.
 
-**API server role and user**: the API server can send commands to the devices on the `agrosmart/` topics, but can't
-publish fake metrics. It also has the default `dynsec-admin` role, so it can create the MQTT users for the Agrosmart
-devices, which get the `agrosmart` role created above, and the webcams with their own roles.
+**API server role and user**: the API server can only publish on the `settings` topic of the devices, to send them
+the plant configuration and the commands. It reads the metrics, for the push notifications, and the `info` of the
+devices, but can't publish fake metrics or device information. It also has the default `dynsec-admin` role, so it can
+create the MQTT users for the Agrosmart devices, which get the `agrosmart` role created above, and the webcams with
+their own roles.
 
 ```bash
 dynsec createRole api_server
-dynsec addRoleACL api_server publishClientSend agrosmart/metrics deny 10
-dynsec addRoleACL api_server publishClientSend "agrosmart/#" allow
-dynsec addRoleACL api_server publishClientReceive "agrosmart/#" allow
-dynsec addRoleACL api_server subscribePattern "agrosmart/#" allow
-dynsec addRoleACL api_server unsubscribePattern "agrosmart/#" allow
+dynsec addRoleACL api_server publishClientSend "agrosmart/+/settings" allow
+dynsec addRoleACL api_server publishClientReceive agrosmart/metrics allow
+dynsec addRoleACL api_server publishClientReceive "agrosmart/+/info" allow
+dynsec addRoleACL api_server subscribePattern agrosmart/metrics allow
+dynsec addRoleACL api_server subscribePattern "agrosmart/+/info" allow
+dynsec addRoleACL api_server unsubscribePattern agrosmart/metrics allow
+dynsec addRoleACL api_server unsubscribePattern "agrosmart/+/info" allow
 
 dynsec createClient api_server -p "someothergeneratedpassword"
 dynsec addClientRole api_server api_server
 dynsec addClientRole api_server dynsec-admin
 ```
 
-> [!NOTE]
-> Topics containing `#` are quoted so that the shell doesn't treat them as comments. When no priority is given, the
-> ACL gets the default priority `-1`.
 
 You can check the result with:
 
@@ -330,7 +331,7 @@ the new server, the previous ones only with the old server, so upgrade in this o
    docker exec agromate npm run migrate-topics
    ```
 
-4. **Replace the ACLs** of the `agrosmart` role, using the `dynsec` alias defined above:
+4. **Replace the ACLs** of the `agrosmart` and `api_server` roles, using the `dynsec` alias defined above:
 
    ```bash
    alias dynsec='docker exec mosquitto mosquitto_ctrl -u admin -P "theadminpassword" dynsec'
@@ -344,6 +345,26 @@ the new server, the previous ones only with the old server, so upgrade in this o
    dynsec removeRoleACL agrosmart subscribePattern "agrosmart/#"
    dynsec removeRoleACL agrosmart subscribePattern agrosmart/metrics
    ```
+
+   Then restrict the `api_server` role to the topics the server uses:
+
+   ```bash
+   dynsec addRoleACL api_server publishClientSend "agrosmart/+/settings" allow
+   dynsec addRoleACL api_server publishClientReceive agrosmart/metrics allow
+   dynsec addRoleACL api_server publishClientReceive "agrosmart/+/info" allow
+   dynsec addRoleACL api_server subscribePattern agrosmart/metrics allow
+   dynsec addRoleACL api_server subscribePattern "agrosmart/+/info" allow
+   dynsec addRoleACL api_server unsubscribePattern agrosmart/metrics allow
+   dynsec addRoleACL api_server unsubscribePattern "agrosmart/+/info" allow
+   dynsec removeRoleACL api_server publishClientSend agrosmart/metrics
+   dynsec removeRoleACL api_server publishClientSend "agrosmart/#"
+   dynsec removeRoleACL api_server publishClientReceive "agrosmart/#"
+   dynsec removeRoleACL api_server subscribePattern "agrosmart/#"
+   dynsec removeRoleACL api_server unsubscribePattern "agrosmart/#"
+   ```
+
+   `agrosmart/+/settings` also matches the old `agrosmart/<MAC>/settings` topics, so `migrate-topics` can still clear
+   them.
 
 5. **Delete the `camera` role**, no longer used: every webcam has its own role, created by the server.
 
