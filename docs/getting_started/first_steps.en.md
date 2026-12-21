@@ -258,12 +258,12 @@ INFLUX_HOST=http://influxdb:8086
 INFLUX_TOKEN=mysupersecrettoken # Same as DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
 INFLUX_BUCKET=agromate
 INFLUX_ORG=agromate
-# Needed only for TURN support in webcam
+# Needed only for TURN support in webcam(see Webcam Configuration)
 TURN_URL=turn.example.com:50000
 TURN_SECRET=replace-with-your-turn-secret
-# 2MB in bytes
+# 2MB in bytes(for image upload like profile image, new plants)
 MAX_IMAGE_SIZE=2097152
-# Password reset email
+# Password reset email(if you want to enable forget password endpoint)
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_SECURE=false
@@ -277,7 +277,21 @@ NOTIFICATION_COOLDOWN_MINUTES=360
 ALERT_DRY_RUN=false
 # See the Inactive Agrosmart cleanup guide
 INACTIVE_CLEANUP_DRY_RUN=true
+# Login cooldown after repeated failures (per username)
+LOGIN_FREE_ATTEMPTS=5
+LOGIN_COOLDOWN_BASE_SECONDS=30
+LOGIN_COOLDOWN_MAX_MINUTES=15
+LOGIN_FAILURES_RESET_MINUTES=60
+LOGIN_CLEANUP_INTERVAL_MINUTES=10
 ```
+
+> [!NOTE]
+> After `LOGIN_FREE_ATTEMPTS` failed logins for the same username, every new failure blocks that username for a while:
+> `LOGIN_COOLDOWN_BASE_SECONDS` the first time, then doubled at every failure up to `LOGIN_COOLDOWN_MAX_MINUTES`.
+> While blocked, the app shows how long to wait. A successful login, or `LOGIN_FAILURES_RESET_MINUTES` without
+> failures, resets the counter. The failures are kept in memory: restarting the server clears them.
+> `LOGIN_CLEANUP_INTERVAL_MINUTES` is how often the expired failures are removed from memory and must be greater
+> than 0. 
 
 > [!CAUTION]
 > Replace `JWT_SECRET` and `COOKIE_SECRET` with long random strings (for example generated with
