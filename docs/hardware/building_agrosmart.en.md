@@ -165,7 +165,8 @@ from a 5V supply through 5V pin
 The ready-to-flash firmware is published in the
 [GitHub releases](https://github.com/agromate-devs/agrosmart/releases) of the firmware repository.
 It is built for the **ESP32‑C5** with the default pins listed above: if you use another chip or
-other pins, build it yourself instead (see [Customizing the firmware](/docs?article=custom_firmware)).
+other pins, or an MQTTS broker with a private CA or a self-signed certificate, build it yourself instead
+(see [Customizing the firmware](/docs?article=custom_firmware)).
 
 ### From the browser
 

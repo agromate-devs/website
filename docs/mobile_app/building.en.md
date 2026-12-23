@@ -64,7 +64,10 @@ SIGNALING_SERVER_URL=mqtt://your-server-ip:1883
 - **`API_URL`** is the address of the server that runs the `agromate-server` container (by default on port `3000`).
   Write it **without a trailing slash**: the app appends paths directly.
 - **`MQTT_URL`** must contain the scheme (`mqtt://` or `mqtts://`), the host **and the port**: This must be reachable by
-  Agrosmart (not behind VPN or localhost for example) because it's sent to it during pairing.
+  Agrosmart (not behind VPN or localhost for example) because it's sent to it during pairing. The scheme also selects
+  how the Agrosmart connects: with `mqtts://` the connection is encrypted and the broker needs a certificate issued by a
+  public CA, or a [firmware built with your certificate](/docs?article=custom_firmware); with `mqtt://` the MQTT password
+  and the messages are sent in clear text, so use it only on a network you trust.
 - **`SIGNALING_SERVER_URL`** is the MQTT broker the webcam viewer connects to for the WebRTC signaling. Use the same
   format as `MQTT_URL`, including the port. It only needs to be reachable from the phone (and from the cameras), not
   from the Agrosmart, so it can differ from `MQTT_URL`: for example a public `mqtts://` hostname to watch the webcams
@@ -175,4 +178,5 @@ flutter build ipa                # iOS, requires a configured Apple signing team
 | `API_URL is not defined in .env file`                                | The `.env` file exists but doesn't contain `API_URL`. Check the variable name and rebuild                                               |
 | Login fails with a connection error                                  | `API_URL` is not reachable from the phone: check the IP and port, and that the phone is on the same network as the server               |
 | Pairing succeeds but the Agrosmart never appears online              | `MQTT_URL` is not reachable from the ESP32 (e.g. `localhost`), or the Mosquitto server credentials/ACL are wrong. Fix it and pair again |
+| The Agrosmart never appears online with an `mqtts://` address        | The broker certificate is not issued by a public CA, or doesn't contain the host in `MQTT_URL`. The serial monitor shows the TLS error  |
 | `SIGNALING_SERVER_URL is not set in .env file` when opening a webcam | Add `SIGNALING_SERVER_URL` to `.env` and rebuild                                                                                        |
